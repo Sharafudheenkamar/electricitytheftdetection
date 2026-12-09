@@ -13,10 +13,10 @@ env/
 .env
 
 # Runtime data
-db.sqlite3
-*.sqlite3
-staticfiles/
-media/
+# db.sqlite3
+# *.sqlite3
+# staticfiles/
+# media/
 
 # OS/editor noise
 .DS_Store
