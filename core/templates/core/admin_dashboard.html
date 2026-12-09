@@ -1,0 +1,280 @@
+{% extends "core/base.html" %}
+{% block title %}Admin Dashboard &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Administrator Dashboard{% endblock %}
+{% block page_subtitle %}Live system overview, energy balance and theft intelligence{% endblock %}
+
+{% block content %}
+{% if not model_trained %}
+  <div class="alert alert-warning d-flex align-items-center gap-2">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <div>The ML model has not been trained yet. Predictions are unavailable until you generate the dataset and train the model. <a href="{% url 'core:ml_performance' %}" class="alert-link">Open ML performance</a>.</div>
+  </div>
+{% endif %}
+
+<div class="page-head">
+  <div>
+    <h2>System snapshot</h2>
+    <p>All figures are computed from database records. Prediction alerts use a {{ threshold|floatformat:2 }} probability threshold.</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'core:simulation' %}"><i class="bi bi-play-circle me-1"></i>Simulate meters</a>
+    <form method="post" action="{% url 'core:run_predictions' %}">
+      {% csrf_token %}
+      <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-cpu me-1"></i>Run detection</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon blue"><i class="bi bi-people"></i></div>
+      <div><div class="stat-value">{{ analytics.total_consumers }}</div><div class="stat-label">Consumers</div><div class="stat-sub">{{ analytics.active_consumers }} active</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon navy"><i class="bi bi-diagram-3"></i></div>
+      <div><div class="stat-value">{{ analytics.total_transformers }}</div><div class="stat-label">Transformers</div><div class="stat-sub">Distribution units</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon cyan"><i class="bi bi-hdd-network"></i></div>
+      <div><div class="stat-value">{{ analytics.total_meters }}</div><div class="stat-label">Smart meters</div><div class="stat-sub">{{ analytics.active_meters }} active &middot; {{ analytics.offline_meters }} offline</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon red"><i class="bi bi-bell"></i></div>
+      <div><div class="stat-value">{{ analytics.new_alerts }}</div><div class="stat-label">New alerts</div><div class="stat-sub">{{ analytics.open_alerts }} open investigations</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon green"><i class="bi bi-lightning-charge"></i></div>
+      <div><div class="stat-value">{{ analytics.energy_supplied|floatformat:1 }}</div><div class="stat-label">Energy supplied (kWh)</div><div class="stat-sub">Latest analyses</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon blue"><i class="bi bi-plug"></i></div>
+      <div><div class="stat-value">{{ analytics.energy_consumed|floatformat:1 }}</div><div class="stat-label">Energy consumed (kWh)</div><div class="stat-sub">Consumer readings</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon orange"><i class="bi bi-activity"></i></div>
+      <div><div class="stat-value">{{ analytics.unexplained_energy|floatformat:1 }}</div><div class="stat-label">Unexplained (kWh)</div><div class="stat-sub">{{ analytics.loss_percentage }}% loss</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon red"><i class="bi bi-shield-exclamation"></i></div>
+      <div><div class="stat-value">{{ analytics.suspicious_predictions }}</div><div class="stat-label">Suspicious predictions</div><div class="stat-sub">{{ analytics.normal_predictions }} normal</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon navy"><i class="bi bi-receipt"></i></div>
+      <div><div class="stat-value">{{ analytics.total_bills }}</div><div class="stat-label">Bills generated</div><div class="stat-sub">₹{{ analytics.total_billing_amount|floatformat:2 }} billed</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon orange"><i class="bi bi-hourglass-split"></i></div>
+      <div><div class="stat-value">{{ analytics.pending_bills }}</div><div class="stat-label">Pending bills</div><div class="stat-sub">₹{{ analytics.pending_amount|floatformat:2 }} outstanding</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon green"><i class="bi bi-cash-coin"></i></div>
+      <div><div class="stat-value">₹{{ analytics.total_payments|floatformat:0 }}</div><div class="stat-label">Payments received</div><div class="stat-sub">Simulated payments</div></div>
+    </div>
+  </div>
+  <div class="col-xl-3 col-md-4 col-6">
+    <div class="card stat-card">
+      <div class="stat-icon orange"><i class="bi bi-graph-down-arrow"></i></div>
+      <div><div class="stat-value">{{ analytics.loss_percentage }}%</div><div class="stat-label">Unexplained loss</div><div class="stat-sub">Technical loss configured per transformer</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center"><span>Daily consumption (last 14 days)</span><span class="badge-soft blue">kWh</span></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="dailyChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Prediction distribution</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="predictionChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Monthly consumption</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="monthlyChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Monthly billing revenue</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="revenueChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Transformer energy balance (latest analysis)</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="balanceChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">Unexplained loss trend (%)</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="lossChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Alert history (last 7 days)</div>
+      <div class="card-body"><div class="chart-wrap sm"><canvas id="alertChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent investigation alerts</span>
+        <a href="{% url 'core:alert_list' %}" class="small">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Alert</th><th>Type</th><th>Scope</th><th>Severity</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for alert in recent_alerts %}
+            <tr>
+              <td><a href="{% url 'core:alert_detail' alert.pk %}" class="mono">{{ alert.alert_number }}</a><div class="text-muted small">{{ alert.created_at|date:"d M Y H:i" }}</div></td>
+              <td>{{ alert.get_alert_type_display }}</td>
+              <td>{% if alert.consumer %}{{ alert.consumer.name }}{% elif alert.transformer %}{{ alert.transformer.transformer_id }}{% else %}&mdash;{% endif %}</td>
+              <td><span class="badge-soft {% if alert.severity == 'critical' or alert.severity == 'high' %}red{% elif alert.severity == 'medium' %}orange{% else %}grey{% endif %}">{{ alert.get_severity_display }}</span></td>
+              <td><span class="badge-soft {% if alert.status == 'new' %}blue{% elif alert.status == 'under_investigation' %}orange{% elif alert.status == 'resolved' %}green{% else %}grey{% endif %}">{{ alert.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="5"><div class="empty-state"><i class="bi bi-shield-check"></i>No alerts recorded yet.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent predictions</span>
+        <a href="{% url 'core:prediction_list' %}" class="small">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Consumer</th><th>Result</th><th>Probability</th></tr></thead>
+          <tbody>
+          {% for prediction in recent_predictions %}
+            <tr>
+              <td>{{ prediction.consumer.name }}<div class="text-muted small">{{ prediction.predicted_at|date:"d M H:i" }}</div></td>
+              <td><span class="badge-soft {% if prediction.prediction == 1 %}red{% else %}green{% endif %}">{{ prediction.prediction_label|capfirst }}</span></td>
+              <td>{{ prediction.suspicious_probability|floatformat:4 }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3"><div class="empty-state"><i class="bi bi-cpu"></i>No predictions yet.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Recent bills</span>
+        <a href="{% url 'core:billing_list' %}" class="small">Billing management</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Bill</th><th>Consumer</th><th>Period</th><th>Units</th><th>Amount</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for bill in recent_bills %}
+            <tr>
+              <td><a href="{% url 'core:bill_detail' bill.pk %}" class="mono">{{ bill.bill_number }}</a></td>
+              <td>{{ bill.consumer.name }}</td>
+              <td>{{ bill.period_start }} &rarr; {{ bill.period_end }}</td>
+              <td>{{ bill.units_consumed|floatformat:2 }}</td>
+              <td>₹{{ bill.total_amount|floatformat:2 }}</td>
+              <td><span class="badge-soft {% if bill.status == 'paid' %}green{% elif bill.status == 'overdue' %}red{% else %}orange{% endif %}">{{ bill.get_status_display }}</span></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6"><div class="empty-state"><i class="bi bi-receipt"></i>No bills generated yet.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ charts|json_script:"admin-charts" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const chartData = JSON.parse(document.getElementById('admin-charts').textContent);
+  const palette = { blue: '#2563eb', green: '#16a34a', orange: '#f59e0b', red: '#dc2626', navy: '#0f2342', cyan: '#06b6d4' };
+  const baseOptions = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } },
+    scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { beginAtZero: true, ticks: { font: { size: 10 } }, grid: { color: '#eef2f8' } } }
+  };
+
+  new Chart(document.getElementById('dailyChart'), {
+    type: 'line',
+    data: { labels: chartData.daily.labels, datasets: [{ label: 'Consumption (kWh)', data: chartData.daily.values, borderColor: palette.blue, backgroundColor: 'rgba(37,99,235,0.12)', fill: true, tension: 0.35, pointRadius: 2 }] },
+    options: baseOptions
+  });
+  new Chart(document.getElementById('predictionChart'), {
+    type: 'doughnut',
+    data: { labels: chartData.prediction_split.labels, datasets: [{ data: chartData.prediction_split.values, backgroundColor: [palette.green, palette.red], borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '65%', plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+  });
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'bar',
+    data: { labels: chartData.monthly.labels, datasets: [{ label: 'kWh', data: chartData.monthly.values, backgroundColor: 'rgba(37,99,235,0.75)', borderRadius: 6 }] },
+    options: baseOptions
+  });
+  new Chart(document.getElementById('revenueChart'), {
+    type: 'bar',
+    data: { labels: chartData.revenue.labels, datasets: [{ label: 'Revenue (₹)', data: chartData.revenue.values, backgroundColor: 'rgba(22,163,74,0.75)', borderRadius: 6 }] },
+    options: baseOptions
+  });
+  new Chart(document.getElementById('balanceChart'), {
+    type: 'bar',
+    data: { labels: chartData.transformer_balance.labels, datasets: [
+      { label: 'Supplied', data: chartData.transformer_balance.supplied, backgroundColor: 'rgba(15,35,66,0.8)', borderRadius: 5 },
+      { label: 'Consumed', data: chartData.transformer_balance.consumed, backgroundColor: 'rgba(6,182,212,0.8)', borderRadius: 5 }
+    ] },
+    options: baseOptions
+  });
+  new Chart(document.getElementById('lossChart'), {
+    type: 'line',
+    data: { labels: chartData.loss_trend.labels, datasets: [{ label: 'Loss %', data: chartData.loss_trend.values, borderColor: palette.orange, backgroundColor: 'rgba(245,158,11,0.15)', fill: true, tension: 0.35, pointRadius: 2 }] },
+    options: baseOptions
+  });
+  new Chart(document.getElementById('alertChart'), {
+    type: 'bar',
+    data: { labels: chartData.alert_history.labels, datasets: [{ label: 'Alerts', data: chartData.alert_history.values, backgroundColor: 'rgba(220,38,38,0.7)', borderRadius: 6 }] },
+    options: baseOptions
+  });
+</script>
+{% endblock %}

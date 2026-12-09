@@ -1,0 +1,47 @@
+{% extends "core/base.html" %}
+{% block title %}Meter Readings &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Meter Reading History{% endblock %}
+{% block page_subtitle %}Cumulative readings and derived interval consumption{% endblock %}
+
+{% block content %}
+<form method="get" class="filter-bar row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label">Meter</label>
+    <select name="meter" class="form-select"><option value="">All meters</option>
+      {% for meter in meters %}<option value="{{ meter.pk }}" {% if meter_id == meter.pk|stringformat:'s' %}selected{% endif %}>{{ meter.meter_number }} - {{ meter.consumer.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><label class="form-label">Status</label>
+    <select name="status" class="form-select"><option value="">All</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><label class="form-label">From</label><input type="date" name="from" value="{{ date_from }}" class="form-control"></div>
+  <div class="col-md-2"><label class="form-label">To</label><input type="date" name="to" value="{{ date_to }}" class="form-control"></div>
+  <div class="col-md-2 d-flex gap-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel"></i></button><a class="btn btn-outline-secondary" href="{% url 'core:readings' %}"><i class="bi bi-x-lg"></i></a></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Time</th><th>Meter</th><th>Consumer</th><th>Previous</th><th>Cumulative</th><th>Consumption</th><th>Status</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for reading in page_obj %}
+        <tr>
+          <td class="text-nowrap">{{ reading.reading_time|date:"d M Y H:i" }}</td>
+          <td class="mono"><a href="{% url 'core:meter_detail' reading.meter.pk %}">{{ reading.meter.meter_number }}</a></td>
+          <td>{{ reading.meter.consumer.name }}</td>
+          <td>{{ reading.previous_reading }}</td>
+          <td>{{ reading.reading }}</td>
+          <td>{{ reading.consumption }}</td>
+          <td><span class="badge-soft {% if reading.status == 'valid' %}green{% elif reading.status == 'abnormal' %}orange{% elif reading.status == 'missing' %}red{% else %}grey{% endif %}">{{ reading.get_status_display }}</span></td>
+          <td class="text-muted small">{{ reading.note }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-list-columns"></i>No readings match your filters.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

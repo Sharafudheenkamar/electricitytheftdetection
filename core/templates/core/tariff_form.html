@@ -1,0 +1,61 @@
+{% extends "core/base.html" %}
+{% block title %}{{ title }} &middot; {{ app_name }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+{% block page_subtitle %}Tariff details and progressive slab rates{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-10">
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-receipt-cutoff me-2"></i>Tariff details</div>
+        <div class="card-body">
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            {% for field in form %}
+              <div class="col-md-6">
+                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {{ field.errors }}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card mb-3">
+        <div class="card-header"><i class="bi bi-layers me-2"></i>Tariff slabs</div>
+        <div class="card-body">
+          {{ formset.management_form }}
+          {% if formset.non_form_errors %}<div class="alert alert-danger py-2 small">{{ formset.non_form_errors }}</div>{% endif %}
+          <div class="table-responsive">
+            <table class="table align-middle">
+              <thead><tr><th>From unit</th><th>To unit (blank = and above)</th><th>Rate per unit (₹)</th><th>Order</th><th>Delete</th></tr></thead>
+              <tbody>
+              {% for f in formset %}
+                <tr>
+                  {% for hidden in f.hidden_fields %}{{ hidden }}{% endfor %}
+                  <td>{{ f.from_unit }}{{ f.from_unit.errors }}</td>
+                  <td>{{ f.to_unit }}{{ f.to_unit.errors }}</td>
+                  <td>{{ f.rate_per_unit }}{{ f.rate_per_unit.errors }}</td>
+                  <td>{{ f.order }}{{ f.order.errors }}</td>
+                  <td>{% if formset.can_delete %}{{ f.DELETE }}{% endif %}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="disclaimer mt-2"><i class="bi bi-info-circle me-1"></i>Progressive slabs are applied in order. Example: 150 units = 50&times;₹3 + 50&times;₹4 + 50&times;₹5 = ₹600. Leave the final slab's "To unit" blank for unlimited usage.</div>
+        </div>
+      </div>
+
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Save tariff</button>
+        <a class="btn btn-outline-secondary" href="{% url 'core:tariff_list' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "core/base.html" %}
+{% block title %}Settings &middot; {{ app_name }}{% endblock %}
+{% block page_title %}System Settings{% endblock %}
+{% block page_subtitle %}Detection thresholds, alerting behaviour and application preferences{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-gear me-2"></i>Configuration</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="mb-3"><label class="form-label">System name</label>{{ form.system_name }}{{ form.system_name.errors }}</div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Suspicious probability threshold</label>{{ form.theft_probability_threshold }}<div class="form-text">0.05 to 0.99. Alerts require at least this probability.</div>{{ form.theft_probability_threshold.errors }}</div>
+            <div class="col-md-6"><label class="form-label">Transformer loss alert (%)</label>{{ form.transformer_loss_alert_percent }}<div class="form-text">Unexplained loss that raises an alert.</div>{{ form.transformer_loss_alert_percent.errors }}</div>
+            <div class="col-md-6"><label class="form-label">Meter offline alert (hours)</label>{{ form.meter_offline_alert_hours }}{{ form.meter_offline_alert_hours.errors }}</div>
+            <div class="col-md-6 d-flex align-items-center">
+              <div class="form-check mt-3">{{ form.alert_auto_create }}<label class="form-check-label small ms-1" for="{{ form.alert_auto_create.id_for_label }}">Automatically raise alerts during detection</label></div>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-check2 me-1"></i>Save settings</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card mb-3">
+      <div class="card-header">Stored settings</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Key</th><th>Value</th></tr></thead>
+          <tbody>
+          {% for setting in settings_list %}
+            <tr><td class="mono small">{{ setting.key }}<div class="text-muted small">{{ setting.description }}</div></td><td class="fw-semibold">{{ setting.value }}</td></tr>
+          {% empty %}
+            <tr><td colspan="2" class="text-muted">No settings stored yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Model information</div>
+      <div class="card-body">
+        {% if model_metadata %}
+          <div class="kv"><span>Model</span><span>{{ model_metadata.model_name }}</span></div>
+          <div class="kv"><span>Version</span><span class="mono">{{ model_metadata.model_version }}</span></div>
+          <div class="kv"><span>Trained at</span><span>{{ model_metadata.training_timestamp|slice:":19" }}</span></div>
+          <div class="kv"><span>Dataset size</span><span>{{ model_metadata.dataset_size }}</span></div>
+          <div class="kv"><span>Accuracy</span><span>{{ model_metadata.metrics.accuracy|floatformat:4 }}</span></div>
+          <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'core:ml_performance' %}">Open ML performance</a>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-cpu"></i>No trained model. Generate the dataset and train the model.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

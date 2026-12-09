@@ -1,0 +1,152 @@
+{
+  "model_name": "RandomForestClassifier",
+  "model_file": "/home/sharafu/Downloads/electricitytheftdetection/core/ml/saved_models/theft_detection_model.joblib",
+  "training_timestamp": "2026-12-09T10:30:18.596057+00:00",
+  "model_version": "rf-20261209103018",
+  "dataset_path": "/home/sharafu/Downloads/electricitytheftdetection/core/ml/datasets/electricity_consumption.csv",
+  "dataset_size": 12000,
+  "records_used": 12000,
+  "duplicate_feature_rows": 0,
+  "feature_names": [
+    "avg_daily_consumption",
+    "previous_month_units",
+    "current_month_units",
+    "consumption_change_percent",
+    "night_consumption_ratio",
+    "weekend_consumption_ratio",
+    "meter_reading_variation",
+    "meter_offline_hours",
+    "transformer_loss_ratio",
+    "sudden_drop_flag",
+    "unusual_pattern_score"
+  ],
+  "feature_descriptions": {
+    "avg_daily_consumption": "Average daily kWh",
+    "previous_month_units": "Previous monthly consumption",
+    "current_month_units": "Current monthly consumption",
+    "consumption_change_percent": "Percentage consumption change",
+    "night_consumption_ratio": "Night consumption proportion",
+    "weekend_consumption_ratio": "Weekend consumption proportion",
+    "meter_reading_variation": "Meter reading variation",
+    "meter_offline_hours": "Meter offline duration (hours)",
+    "transformer_loss_ratio": "Unexplained transformer loss ratio",
+    "sudden_drop_flag": "Sudden consumption drop indicator",
+    "unusual_pattern_score": "Simulated anomaly score"
+  },
+  "train_size": 9600,
+  "test_size": 2400,
+  "split_strategy": "group",
+  "class_distribution": {
+    "normal": 8308,
+    "suspicious": 3692
+  },
+  "test_class_distribution": {
+    "normal": 1572,
+    "suspicious": 828
+  },
+  "metrics": {
+    "accuracy": 0.99875,
+    "precision": 1.0,
+    "recall": 0.996377,
+    "f1_score": 0.998185
+  },
+  "confusion_matrix": {
+    "labels": [
+      "normal",
+      "suspicious"
+    ],
+    "matrix": [
+      [
+        1572,
+        0
+      ],
+      [
+        3,
+        825
+      ]
+    ]
+  },
+  "classification_report": {
+    "normal": {
+      "precision": 0.9980952380952381,
+      "recall": 1.0,
+      "f1-score": 0.9990467111534795,
+      "support": 1572.0
+    },
+    "suspicious": {
+      "precision": 1.0,
+      "recall": 0.9963768115942029,
+      "f1-score": 0.9981851179673321,
+      "support": 828.0
+    },
+    "accuracy": 0.99875,
+    "macro avg": {
+      "precision": 0.9990476190476191,
+      "recall": 0.9981884057971014,
+      "f1-score": 0.9986159145604059,
+      "support": 2400.0
+    },
+    "weighted avg": {
+      "precision": 0.9987523809523811,
+      "recall": 0.99875,
+      "f1-score": 0.9987494615042586,
+      "support": 2400.0
+    }
+  },
+  "classification_report_text": "              precision    recall  f1-score   support\n\n      normal       1.00      1.00      1.00      1572\n  suspicious       1.00      1.00      1.00       828\n\n    accuracy                           1.00      2400\n   macro avg       1.00      1.00      1.00      2400\nweighted avg       1.00      1.00      1.00      2400\n",
+  "feature_importance": [
+    {
+      "feature": "unusual_pattern_score",
+      "importance": 0.622957
+    },
+    {
+      "feature": "consumption_change_percent",
+      "importance": 0.098617
+    },
+    {
+      "feature": "meter_offline_hours",
+      "importance": 0.096501
+    },
+    {
+      "feature": "meter_reading_variation",
+      "importance": 0.068539
+    },
+    {
+      "feature": "sudden_drop_flag",
+      "importance": 0.048486
+    },
+    {
+      "feature": "night_consumption_ratio",
+      "importance": 0.031202
+    },
+    {
+      "feature": "weekend_consumption_ratio",
+      "importance": 0.024572
+    },
+    {
+      "feature": "transformer_loss_ratio",
+      "importance": 0.004294
+    },
+    {
+      "feature": "current_month_units",
+      "importance": 0.00197
+    },
+    {
+      "feature": "avg_daily_consumption",
+      "importance": 0.001881
+    },
+    {
+      "feature": "previous_month_units",
+      "importance": 0.000978
+    }
+  ],
+  "sklearn_version": "1.9.1",
+  "hyperparameters": {
+    "n_estimators": 150,
+    "max_depth": 12,
+    "random_state": 42,
+    "class_weight": "balanced",
+    "test_size": 0.2
+  },
+  "average_predicted_probability": 0.34413
+}

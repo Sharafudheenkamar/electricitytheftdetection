@@ -1,0 +1,142 @@
+{% extends "core/base.html" %}
+{% block title %}{{ consumer.name }} &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Consumer {{ consumer.consumer_number }}{% endblock %}
+{% block page_subtitle %}{{ consumer.name }} &middot; {{ consumer.get_connection_type_display }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h2>{{ consumer.name }}</h2>
+    <p>Account details, consumption history and investigation activity.</p>
+  </div>
+  <div class="d-flex gap-2 flex-wrap">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'core:consumer_edit' consumer.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a>
+    {% if not meter %}
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'core:meter_add' %}"><i class="bi bi-plus-lg me-1"></i>Assign meter</a>
+    {% endif %}
+    <form method="post" action="{% url 'core:consumer_toggle' consumer.pk %}" data-confirm="Change the account status for this consumer?">
+      {% csrf_token %}
+      <button class="btn btn-sm {% if consumer.account_status == 'active' %}btn-outline-danger{% else %}btn-outline-success{% endif %}" type="submit">
+        {% if consumer.account_status == 'active' %}<i class="bi bi-pause-circle me-1"></i>Deactivate{% else %}<i class="bi bi-play-circle me-1"></i>Activate{% endif %}
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Profile</div>
+      <div class="card-body">
+        <div class="kv"><span>Consumer number</span><span class="mono">{{ consumer.consumer_number }}</span></div>
+        <div class="kv"><span>Phone</span><span>{{ consumer.phone }}</span></div>
+        <div class="kv"><span>Address</span><span>{{ consumer.address }}</span></div>
+        <div class="kv"><span>Connection type</span><span>{{ consumer.get_connection_type_display }}</span></div>
+        <div class="kv"><span>Transformer</span><span>{% if consumer.transformer %}<a href="{% url 'core:transformer_detail' consumer.transformer.pk %}">{{ consumer.transformer.transformer_id }}</a>{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Tariff</span><span>{% if consumer.tariff %}{{ consumer.tariff.name }}{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Login account</span><span>{% if consumer.user %}{{ consumer.user.username }}{% else %}<span class="text-muted">Not linked</span>{% endif %}</span></div>
+        <div class="kv"><span>Status</span><span class="badge-soft {% if consumer.account_status == 'active' %}green{% elif consumer.account_status == 'suspended' %}red{% else %}grey{% endif %}">{{ consumer.get_account_status_display }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Meter &amp; consumption</div>
+      <div class="card-body">
+        {% if meter %}
+          <div class="kv"><span>Meter number</span><span class="mono">{{ meter.meter_number }}</span></div>
+          <div class="kv"><span>Meter status</span><span class="badge-soft {% if meter.status == 'active' %}green{% elif meter.status == 'offline' %}orange{% else %}grey{% endif %}">{{ meter.get_status_display }}</span></div>
+          <div class="kv"><span>Cumulative reading</span><span>{{ meter.current_cumulative_reading }} kWh</span></div>
+          <div class="kv"><span>Recorded consumption</span><span>{{ consumption|floatformat:2 }} kWh</span></div>
+          <div class="kv"><span>Scenario</span><span>{{ meter.get_simulation_scenario_display }}</span></div>
+          <a class="btn btn-sm btn-outline-primary mt-2" href="{% url 'core:meter_detail' meter.pk %}"><i class="bi bi-hdd-network me-1"></i>Open meter</a>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-hdd-network"></i>No meter assigned.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Billing snapshot</div>
+      <div class="card-body">
+        {% with consumer.bills.first as latest %}
+        {% if latest %}
+          <div class="kv"><span>Latest bill</span><span class="mono">{{ latest.bill_number }}</span></div>
+          <div class="kv"><span>Amount</span><span>₹{{ latest.total_amount|floatformat:2 }}</span></div>
+          <div class="kv"><span>Units</span><span>{{ latest.units_consumed|floatformat:2 }}</span></div>
+          <div class="kv"><span>Due date</span><span>{{ latest.due_date }}</span></div>
+          <div class="kv"><span>Status</span><span class="badge-soft {% if latest.status == 'paid' %}green{% elif latest.status == 'overdue' %}red{% else %}orange{% endif %}">{{ latest.get_status_display }}</span></div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-receipt"></i>No bills generated.</div>
+        {% endif %}
+        {% endwith %}
+        <a class="btn btn-sm btn-outline-secondary mt-2" href="{% url 'core:billing_list' %}?consumer={{ consumer.pk }}">Billing history</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span>Recent meter readings</span>{% if meter %}<a class="small" href="{% url 'core:readings' %}?meter={{ meter.pk }}">All readings</a>{% endif %}</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Time</th><th>Cumulative</th><th>Consumption</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for reading in readings %}
+            <tr><td>{{ reading.reading_time|date:"d M Y H:i" }}</td><td>{{ reading.reading }}</td><td>{{ reading.consumption }}</td>
+              <td><span class="badge-soft {% if reading.status == 'valid' %}green{% elif reading.status == 'abnormal' %}orange{% elif reading.status == 'missing' %}red{% else %}grey{% endif %}">{{ reading.get_status_display }}</span></td></tr>
+          {% empty %}
+            <tr><td colspan="4"><div class="empty-state"><i class="bi bi-list-columns"></i>No readings.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between"><span>Predictions &amp; alerts</span><a class="small" href="{% url 'core:alert_list' %}?consumer={{ consumer.pk }}">All alerts</a></div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Time</th><th>Type</th><th>Result</th><th>Probability</th></tr></thead>
+          <tbody>
+          {% for prediction in predictions %}
+            <tr><td>{{ prediction.predicted_at|date:"d M Y H:i" }}</td><td>ML prediction</td>
+              <td><span class="badge-soft {% if prediction.prediction == 1 %}red{% else %}green{% endif %}">{{ prediction.prediction_label|capfirst }}</span></td>
+              <td>{{ prediction.suspicious_probability|floatformat:4 }}</td></tr>
+          {% endfor %}
+          {% for alert in alerts %}
+            <tr><td>{{ alert.created_at|date:"d M Y H:i" }}</td><td><a href="{% url 'core:alert_detail' alert.pk %}">{{ alert.get_alert_type_display }}</a></td>
+              <td><span class="badge-soft {% if alert.status == 'resolved' %}green{% else %}orange{% endif %}">{{ alert.get_status_display }}</span></td><td>{{ alert.ml_probability|default:"—" }}</td></tr>
+          {% empty %}{% if not predictions %}
+            <tr><td colspan="4"><div class="empty-state"><i class="bi bi-shield-check"></i>No predictions or alerts.</div></td></tr>
+          {% endif %}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Billing history</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Bill</th><th>Period</th><th>Units</th><th>Total</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for bill in bills %}
+            <tr><td class="mono">{{ bill.bill_number }}</td><td>{{ bill.period_start }} &rarr; {{ bill.period_end }}</td><td>{{ bill.units_consumed|floatformat:2 }}</td><td>₹{{ bill.total_amount|floatformat:2 }}</td>
+              <td><span class="badge-soft {% if bill.status == 'paid' %}green{% elif bill.status == 'overdue' %}red{% else %}orange{% endif %}">{{ bill.get_status_display }}</span></td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{% url 'core:bill_detail' bill.pk %}">View</a></td></tr>
+          {% empty %}
+            <tr><td colspan="6"><div class="empty-state"><i class="bi bi-receipt"></i>No bills yet.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

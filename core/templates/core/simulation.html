@@ -1,0 +1,78 @@
+{% extends "core/base.html" %}
+{% block title %}Meter Simulation &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Smart Meter Simulation{% endblock %}
+{% block page_subtitle %}Generate realistic meter readings and transformer supply without physical hardware{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-sliders me-2"></i>Simulation control</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            {% for field in form %}
+              <div class="col-12 {% if field.name == 'cycles' or field.name == 'interval_hours' or field.name == 'extra_loss_percent' %}col-md-6{% endif %}">
+                {% if field.field.widget.input_type == 'checkbox' %}
+                  <div class="form-check mt-2">
+                    {{ field }}
+                    <label class="form-check-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  </div>
+                {% else %}
+                  <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                  {{ field }}
+                {% endif %}
+                {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                {{ field.errors }}
+              </div>
+            {% endfor %}
+          </div>
+          <button type="submit" class="btn btn-primary w-100 mt-3"><i class="bi bi-play-fill me-1"></i>Run simulation</button>
+        </form>
+        <div class="disclaimer mt-3">
+          <i class="bi bi-info-circle me-1"></i>
+          The dashboard runs a finite number of cycles immediately. For a timed loop use
+          <code>python manage.py simulate_meters --cycles 10 --interval 60</code>.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Available scenarios</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6"><div class="p-3 rounded" style="background:#e7f8ee;"><strong class="small">Normal consumption</strong><div class="text-muted small">Stable, seasonally varying usage with small random fluctuation.</div></div></div>
+          <div class="col-md-6"><div class="p-3 rounded" style="background:#e8f0ff;"><strong class="small">High consumption</strong><div class="text-muted small">Usage raised to roughly 2&ndash;3.5&times; the meter baseline.</div></div></div>
+          <div class="col-md-6"><div class="p-3 rounded" style="background:#fff4e0;"><strong class="small">Sudden reduction</strong><div class="text-muted small">Usage drops sharply, a classic suspicious indicator.</div></div></div>
+          <div class="col-md-6"><div class="p-3 rounded" style="background:#fee9e9;"><strong class="small">Irregular / abnormal</strong><div class="text-muted small">High variance or abnormal reading jumps flagged for review.</div></div></div>
+          <div class="col-md-6"><div class="p-3 rounded" style="background:#eef2f7;"><strong class="small">Meter disconnection</strong><div class="text-muted small">Meter marked offline and a missing reading is recorded.</div></div></div>
+          <div class="col-md-6"><div class="p-3 rounded" style="background:#f3e8ff;"><strong class="small">Missing reading</strong><div class="text-muted small">Expected interval reading is absent and reported as a data gap.</div></div></div>
+        </div>
+        <div class="mt-3 text-muted small">
+          Transformer readings are generated automatically for the same intervals, with configured technical losses plus a small simulated unexplained component.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center"><span>Most recent readings</span><a class="small" href="{% url 'core:readings' %}">All readings</a></div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Time</th><th>Meter</th><th>Consumer</th><th>Reading</th><th>Consumption</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for reading in recent_readings %}
+        <tr><td>{{ reading.reading_time|date:"d M Y H:i" }}</td><td class="mono">{{ reading.meter.meter_number }}</td><td>{{ reading.meter.consumer.name }}</td><td>{{ reading.reading }}</td><td>{{ reading.consumption }}</td>
+          <td><span class="badge-soft {% if reading.status == 'valid' %}green{% elif reading.status == 'abnormal' %}orange{% elif reading.status == 'missing' %}red{% else %}grey{% endif %}">{{ reading.get_status_display }}</span></td></tr>
+      {% empty %}
+        <tr><td colspan="6"><div class="empty-state"><i class="bi bi-play-circle"></i>No readings yet. Run the simulation to populate meter data.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

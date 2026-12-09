@@ -1,0 +1,175 @@
+{% extends "core/base.html" %}
+{% block title %}My Dashboard &middot; {{ app_name }}{% endblock %}
+{% block page_title %}My Electricity Dashboard{% endblock %}
+{% block page_subtitle %}Consumption, bills and account status for {{ consumer.consumer_number }}{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-person-vcard me-2"></i>Account details</div>
+      <div class="card-body">
+        <div class="kv"><span>Consumer</span><span>{{ consumer.name }}</span></div>
+        <div class="kv"><span>Consumer number</span><span class="mono">{{ consumer.consumer_number }}</span></div>
+        <div class="kv"><span>Connection</span><span>{{ consumer.get_connection_type_display }}</span></div>
+        <div class="kv"><span>Transformer</span><span>{% if consumer.transformer %}{{ consumer.transformer.transformer_id }}{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Tariff</span><span>{% if consumer.tariff %}{{ consumer.tariff.name }}{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Account status</span><span class="badge-soft {% if consumer.account_status == 'active' %}green{% else %}red{% endif %}">{{ consumer.get_account_status_display }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-hdd-network me-2"></i>Assigned meter</div>
+      <div class="card-body">
+        {% if meter %}
+          <div class="kv"><span>Meter number</span><span class="mono">{{ meter.meter_number }}</span></div>
+          <div class="kv"><span>Status</span><span class="badge-soft {% if meter.status == 'active' %}green{% elif meter.status == 'offline' %}orange{% else %}grey{% endif %}">{{ meter.get_status_display }}</span></div>
+          <div class="kv"><span>Latest cumulative reading</span><span>{% if latest_reading %}{{ latest_reading.reading }} kWh{% else %}{{ meter.initial_reading }} kWh{% endif %}</span></div>
+          <div class="kv"><span>Last communication</span><span>{% if meter.last_communication %}{{ meter.last_communication|date:"d M Y H:i" }}{% else %}No reading yet{% endif %}</span></div>
+          <div class="kv"><span>Installed</span><span>{{ meter.installation_date }}</span></div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-hdd-network"></i>No meter is assigned to your connection yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-lightning-charge me-2"></i>Current usage</div>
+      <div class="card-body">
+        <div class="text-center py-2">
+          <div class="stat-value" style="font-size:2rem;">{{ consumption_30|floatformat:2 }}</div>
+          <div class="stat-label">kWh in last 30 days</div>
+        </div>
+        <div class="kv"><span>Latest bill</span><span>{% if latest_bill %}₹{{ latest_bill.total_amount|floatformat:2 }}{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Payment status</span><span>{% if latest_bill %}<span class="badge-soft {% if latest_bill.status == 'paid' %}green{% elif latest_bill.status == 'overdue' %}red{% else %}orange{% endif %}">{{ latest_bill.get_status_display }}</span>{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Open investigation alerts</span><span>{{ open_alerts }}</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">My daily consumption (last 14 days)</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="consumerDaily"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">My bill amounts</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="consumerBills"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">My monthly consumption</div>
+      <div class="card-body"><div class="chart-wrap sm"><canvas id="consumerMonthly"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>My bills</span><a href="{% url 'core:my_bills' %}" class="small">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Bill</th><th>Period</th><th>Units</th><th>Amount</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for bill in bills %}
+            <tr>
+              <td class="mono">{{ bill.bill_number }}</td>
+              <td>{{ bill.period_start }} &rarr; {{ bill.period_end }}</td>
+              <td>{{ bill.units_consumed|floatformat:2 }}</td>
+              <td>₹{{ bill.total_amount|floatformat:2 }}</td>
+              <td><span class="badge-soft {% if bill.status == 'paid' %}green{% elif bill.status == 'overdue' %}red{% else %}orange{% endif %}">{{ bill.get_status_display }}</span></td>
+              <td><a href="{% url 'core:bill_detail' bill.pk %}" class="btn btn-sm btn-outline-primary">View</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="6"><div class="empty-state"><i class="bi bi-receipt"></i>No bills yet. Bills appear here once generated by the utility.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Notifications</span><a href="{% url 'core:notifications' %}" class="small">View all</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for note in notifications %}
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between">
+              <strong class="small">{{ note.title }}</strong>
+              <span class="text-muted small">{{ note.created_at|date:"d M" }}</span>
+            </div>
+            <div class="text-muted small mt-1">{{ note.message|truncatechars:110 }}</div>
+          </div>
+        {% empty %}
+          <div class="empty-state"><i class="bi bi-bell-slash"></i>No notifications.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">My recent consumption assessments</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Date</th><th>Result</th><th>Suspicious probability</th><th>Model version</th></tr></thead>
+          <tbody>
+          {% for prediction in predictions %}
+            <tr>
+              <td>{{ prediction.predicted_at|date:"d M Y H:i" }}</td>
+              <td><span class="badge-soft {% if prediction.prediction == 1 %}orange{% else %}green{% endif %}">{{ prediction.prediction_label|capfirst }}</span></td>
+              <td>{{ prediction.suspicious_probability|floatformat:4 }}</td>
+              <td class="mono">{{ prediction.model_version }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4"><div class="empty-state"><i class="bi bi-cpu"></i>No consumption assessments yet.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body pt-0">
+        <div class="disclaimer"><i class="bi bi-info-circle me-1"></i>A suspicious assessment is a request for investigation. It does not confirm theft and does not by itself create any penalty.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{{ charts|json_script:"consumer-charts" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const data = JSON.parse(document.getElementById('consumer-charts').textContent);
+  const opts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { beginAtZero: true, grid: { color: '#eef2f8' }, ticks: { font: { size: 10 } } } }
+  };
+  new Chart(document.getElementById('consumerDaily'), {
+    type: 'line',
+    data: { labels: data.daily.labels, datasets: [{ label: 'kWh', data: data.daily.values, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', fill: true, tension: 0.35, pointRadius: 2 }] },
+    options: opts
+  });
+  new Chart(document.getElementById('consumerBills'), {
+    type: 'bar',
+    data: { labels: data.bill_amounts.labels, datasets: [{ label: '₹', data: data.bill_amounts.values, backgroundColor: 'rgba(22,163,74,0.75)', borderRadius: 6 }] },
+    options: opts
+  });
+  new Chart(document.getElementById('consumerMonthly'), {
+    type: 'bar',
+    data: { labels: data.monthly.labels, datasets: [{ label: 'kWh', data: data.monthly.values, backgroundColor: 'rgba(6,182,212,0.7)', borderRadius: 6 }] },
+    options: opts
+  });
+</script>
+{% endblock %}

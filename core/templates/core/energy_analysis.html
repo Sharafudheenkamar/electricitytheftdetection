@@ -1,0 +1,91 @@
+{% extends "core/base.html" %}
+{% block title %}Energy Analysis &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Transformer Energy Analysis{% endblock %}
+{% block page_subtitle %}Compare transformer supply with connected consumer consumption{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><i class="bi bi-calculator me-2"></i>Run energy balance</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="mb-3"><label class="form-label">Transformer</label>{{ form.transformer }}{{ form.transformer.errors }}</div>
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Period start</label>{{ form.period_start }}{{ form.period_start.errors }}</div>
+            <div class="col-md-6"><label class="form-label">Period end</label>{{ form.period_end }}{{ form.period_end.errors }}</div>
+          </div>
+          <button class="btn btn-primary w-100 mt-3" type="submit"><i class="bi bi-bar-chart-line me-1"></i>Calculate balance</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header">Formula used</div>
+      <div class="card-body">
+        <div class="section-title">Consumer consumption</div>
+        <div class="p-3 rounded mono mb-3" style="background:#f8fafc;">E_consumed = &Sigma; consumer interval consumption</div>
+        <div class="section-title">Unexplained energy</div>
+        <div class="p-3 rounded mono mb-3" style="background:#f8fafc;">E_unexplained = E_supplied &minus; E_consumed &minus; E_technical</div>
+        <div class="section-title">Loss percentage</div>
+        <div class="p-3 rounded mono" style="background:#f8fafc;">loss % = (E_unexplained / E_supplied) &times; 100</div>
+        <div class="disclaimer mt-3"><i class="bi bi-info-circle me-1"></i>Engineering losses are estimated from each transformer's configured technical-loss percentage. If any connected meter has no valid reading, the analysis is marked <strong>missing data</strong> and is never treated as theft.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if analyses %}
+<div class="card mb-3">
+  <div class="card-header">Supply vs consumption (recent analyses)</div>
+  <div class="card-body"><div class="chart-wrap"><canvas id="analysisChart"></canvas></div></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">Analysis history</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Period</th><th>Transformer</th><th>Supplied</th><th>Consumed</th><th>Technical</th><th>Unexplained</th><th>Loss %</th><th>Meters</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for analysis in analyses %}
+        <tr>
+          <td class="text-nowrap">{{ analysis.period_end|date:"d M Y H:i" }}<div class="text-muted small">{{ analysis.period_start|date:"d M H:i" }} start</div></td>
+          <td>{{ analysis.transformer.transformer_id }}</td>
+          <td>{{ analysis.energy_supplied|floatformat:2 }}</td>
+          <td>{{ analysis.energy_consumed|floatformat:2 }}</td>
+          <td>{{ analysis.technical_loss|floatformat:2 }}</td>
+          <td>{{ analysis.unexplained_energy|floatformat:2 }}</td>
+          <td>{{ analysis.loss_percentage }}%</td>
+          <td>{{ analysis.meters_with_readings }}/{{ analysis.total_meters }}</td>
+          <td><span class="badge-soft {% if analysis.status == 'ok' %}green{% elif analysis.status == 'missing_data' %}orange{% else %}red{% endif %}">{{ analysis.status|capfirst }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9"><div class="empty-state"><i class="bi bi-bar-chart-line"></i>No analyses yet. Run one above.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if analyses %}{{ charts|json_script:"analysis-charts" }}{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if analyses %}
+<script>
+  const d = JSON.parse(document.getElementById('analysis-charts').textContent);
+  new Chart(document.getElementById('analysisChart'), {
+    type: 'bar',
+    data: { labels: d.labels, datasets: [
+      { label: 'Supplied (kWh)', data: d.supplied, backgroundColor: 'rgba(15,35,66,0.8)', borderRadius: 5 },
+      { label: 'Consumed (kWh)', data: d.consumed, backgroundColor: 'rgba(6,182,212,0.8)', borderRadius: 5 },
+      { label: 'Unexplained (kWh)', data: d.unexplained, backgroundColor: 'rgba(245,158,11,0.8)', borderRadius: 5 }
+    ] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { boxWidth: 12, font: { size: 11 } } } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { beginAtZero: true, grid: { color: '#eef2f8' } } } }
+  });
+</script>
+{% endif %}
+{% endblock %}

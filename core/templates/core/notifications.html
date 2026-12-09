@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+{% block title %}Notifications &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Notifications{% endblock %}
+{% block page_subtitle %}Alerts, billing and investigation updates for your account{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ page_obj.paginator.count }} notification{{ page_obj.paginator.count|pluralize }}</h2><p>{{ unread_notifications }} unread</p></div>
+  {% if unread_notifications %}
+  <form method="post" action="{% url 'core:notifications_read_all' %}">
+    {% csrf_token %}
+    <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-check2-all me-1"></i>Mark all as read</button>
+  </form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="list-group list-group-flush">
+    {% for note in page_obj %}
+      <div class="list-group-item d-flex gap-3 align-items-start {% if not note.is_read %}bg-light{% endif %}">
+        <div class="stat-icon {% if note.notification_type == 'alert' %}red{% elif note.notification_type == 'bill' %}blue{% elif note.notification_type == 'payment' %}green{% else %}navy{% endif %}" style="width:38px;height:38px;font-size:1rem;">
+          <i class="bi {% if note.notification_type == 'alert' %}bi-shield-exclamation{% elif note.notification_type == 'bill' %}bi-receipt{% elif note.notification_type == 'payment' %}bi-cash-coin{% elif note.notification_type == 'meter' %}bi-hdd-network{% else %}bi-bell{% endif %}"></i>
+        </div>
+        <div class="flex-grow-1">
+          <div class="d-flex justify-content-between gap-2">
+            <strong class="small">{{ note.title }}</strong>
+            <span class="text-muted small text-nowrap">{{ note.created_at|date:"d M Y H:i" }}</span>
+          </div>
+          <div class="small text-muted mt-1">{{ note.message }}</div>
+          {% if note.link %}<a href="{{ note.link }}" class="small">Open details</a>{% endif %}
+        </div>
+        {% if not note.is_read %}
+        <form method="post" action="{% url 'core:notification_read' note.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="btn btn-sm btn-outline-secondary" type="submit" title="Mark as read"><i class="bi bi-check2"></i></button>
+        </form>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="empty-state"><i class="bi bi-bell-slash"></i>No notifications yet.</div>
+    {% endfor %}
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

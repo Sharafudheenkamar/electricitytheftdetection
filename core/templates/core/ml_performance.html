@@ -1,0 +1,134 @@
+{% extends "core/base.html" %}
+{% block title %}ML Performance &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Machine Learning Performance{% endblock %}
+{% block page_subtitle %}Dataset, training results and persisted Random Forest model{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>Random Forest classifier</h2><p>Results are persisted from the last real training run. Nothing on this page is hard-coded.</p></div>
+  <div class="d-flex gap-2">
+    <form method="post" action="{% url 'core:ml_generate_dataset' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-primary btn-sm" type="submit"><i class="bi bi-database-add me-1"></i>Generate dataset</button>
+    </form>
+    <form method="post" action="{% url 'core:ml_train_model' %}" data-confirm="Retrain the model on the current dataset?">
+      {% csrf_token %}
+      <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-cpu me-1"></i>Train model</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon blue"><i class="bi bi-table"></i></div><div><div class="stat-value">{% if dataset_info %}{{ dataset_info.total_records }}{% else %}0{% endif %}</div><div class="stat-label">Dataset records</div></div></div></div>
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon green"><i class="bi bi-check-circle"></i></div><div><div class="stat-value">{% if dataset_info %}{{ dataset_info.normal_records }}{% else %}0{% endif %}</div><div class="stat-label">Normal records</div></div></div></div>
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon red"><i class="bi bi-exclamation-triangle"></i></div><div><div class="stat-value">{% if dataset_info %}{{ dataset_info.suspicious_records }}{% else %}0{% endif %}</div><div class="stat-label">Suspicious records</div></div></div></div>
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon navy"><i class="bi bi-collection"></i></div><div><div class="stat-value">{% if dataset_info %}{{ dataset_info.groups }}{% else %}0{% endif %}</div><div class="stat-label">Consumer groups</div></div></div></div>
+</div>
+
+{% if not dataset_info %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle me-1"></i>No dataset found. Generate the dataset to begin.</div>
+{% elif dataset_info.error %}
+<div class="alert alert-danger">{{ dataset_info.error }}</div>
+{% endif %}
+
+{% if not summary %}
+<div class="card"><div class="empty-state"><i class="bi bi-cpu"></i>No trained model metadata found. Generate the dataset, then train the model.</div></div>
+{% else %}
+<div class="row g-3 mb-3">
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon blue"><i class="bi bi-bullseye"></i></div><div><div class="stat-value">{{ summary.accuracy|floatformat:4 }}</div><div class="stat-label">Accuracy</div></div></div></div>
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon green"><i class="bi bi-crosshair"></i></div><div><div class="stat-value">{{ summary.precision|floatformat:4 }}</div><div class="stat-label">Precision</div></div></div></div>
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon orange"><i class="bi bi-radar"></i></div><div><div class="stat-value">{{ summary.recall|floatformat:4 }}</div><div class="stat-label">Recall</div></div></div></div>
+  <div class="col-md-3 col-6"><div class="card stat-card"><div class="stat-icon navy"><i class="bi bi-speedometer"></i></div><div><div class="stat-value">{{ summary.f1_score|floatformat:4 }}</div><div class="stat-label">F1 score</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header">Model metadata</div>
+      <div class="card-body">
+        <div class="kv"><span>Model</span><span>{{ summary.metadata.model_name }}</span></div>
+        <div class="kv"><span>Version</span><span class="mono">{{ summary.metadata.model_version }}</span></div>
+        <div class="kv"><span>Trained at</span><span>{{ summary.trained_at|slice:":19" }}</span></div>
+        <div class="kv"><span>Dataset size</span><span>{{ summary.dataset_size }}</span></div>
+        <div class="kv"><span>Train / test</span><span>{{ summary.metadata.train_size }} / {{ summary.metadata.test_size }}</span></div>
+        <div class="kv"><span>Split strategy</span><span>{{ summary.metadata.split_strategy }}</span></div>
+        <div class="kv"><span>Estimators</span><span>{{ summary.metadata.hyperparameters.n_estimators }}</span></div>
+        <div class="kv"><span>Max depth</span><span>{{ summary.metadata.hyperparameters.max_depth }}</span></div>
+        <div class="kv"><span>Class weight</span><span>{{ summary.metadata.hyperparameters.class_weight }}</span></div>
+        <div class="kv"><span>Scikit-learn</span><span>{{ summary.sklearn_version }}</span></div>
+        <div class="kv"><span>Model file</span><span class="mono small">{{ summary.metadata.model_file|truncatechars:42 }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-3">
+    <div class="card h-100">
+      <div class="card-header">Confusion matrix</div>
+      <div class="card-body">
+        <table class="table table-bordered text-center align-middle mb-2">
+          <thead><tr><th></th><th>Pred. normal</th><th>Pred. suspicious</th></tr></thead>
+          <tbody>
+            <tr><th>Actual normal</th><td class="text-success fw-bold">{{ summary.true_negative }}</td><td>{{ summary.false_positive }}</td></tr>
+            <tr><th>Actual suspicious</th><td>{{ summary.false_negative }}</td><td class="text-danger fw-bold">{{ summary.true_positive }}</td></tr>
+          </tbody>
+        </table>
+        <div class="text-muted small">Test set: {{ summary.metadata.test_size }} records. Group-aware split prevents records from the same simulated consumer leaking across train and test.</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Feature importance</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="importanceChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Classification report</div>
+      <div class="card-body"><pre class="mb-0 small" style="white-space:pre-wrap;">{{ summary.metadata.classification_report_text }}</pre></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Feature reference</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Feature</th><th>Description</th></tr></thead>
+          <tbody>
+          {% for name, description in feature_descriptions.items %}
+            <tr><td class="mono small">{{ name }}</td><td class="small">{{ description }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="disclaimer mt-3"><i class="bi bi-info-circle me-1"></i>The dataset is synthetically generated and this model is not production-ready. Metrics reflect simulated data only; real deployment requires validated utility data, calibrated meters, secure communications and field inspection.</div>
+
+{{ feature_rows|json_script:"feature-importance" }}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if summary %}
+<script>
+  const features = JSON.parse(document.getElementById('feature-importance').textContent);
+  new Chart(document.getElementById('importanceChart'), {
+    type: 'bar',
+    data: {
+      labels: features.map(f => f.feature.replaceAll('_', ' ')),
+      datasets: [{ data: features.map(f => f.importance), backgroundColor: 'rgba(37,99,235,0.75)', borderRadius: 5 }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { x: { beginAtZero: true, grid: { color: '#eef2f8' }, ticks: { font: { size: 10 } } }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

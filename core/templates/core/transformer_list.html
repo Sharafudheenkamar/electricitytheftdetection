@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+{% block title %}Transformers &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Transformer Management{% endblock %}
+{% block page_subtitle %}Distribution transformers, capacities and configured technical losses{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ transformers|length }} transformer{{ transformers|length|pluralize }}</h2><p>Supply is compared with connected consumer consumption to estimate unexplained losses.</p></div>
+  <a class="btn btn-primary btn-sm" href="{% url 'core:transformer_add' %}"><i class="bi bi-plus-lg me-1"></i>Add transformer</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Transformer</th><th>Location</th><th>Capacity</th><th>Max load</th><th>Technical loss</th><th>Consumers</th><th>Meters</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for transformer in transformers %}
+        <tr>
+          <td><a href="{% url 'core:transformer_detail' transformer.pk %}" class="fw-semibold text-decoration-none">{{ transformer.transformer_id }}</a><div class="text-muted small">{{ transformer.name }}</div></td>
+          <td>{{ transformer.location }}</td>
+          <td>{{ transformer.capacity_kva }} kVA</td>
+          <td>{{ transformer.max_load_kw }} kW</td>
+          <td>{{ transformer.technical_loss_percent }}%</td>
+          <td>{{ transformer.consumer_count }}</td>
+          <td>{{ transformer.meter_count }}</td>
+          <td><span class="badge-soft {% if transformer.status == 'active' %}green{% elif transformer.status == 'maintenance' %}orange{% else %}grey{% endif %}">{{ transformer.get_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'core:transformer_detail' transformer.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'core:transformer_edit' transformer.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="9"><div class="empty-state"><i class="bi bi-diagram-3"></i>No transformers yet. Add one to begin.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

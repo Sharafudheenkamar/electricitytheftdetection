@@ -1,0 +1,67 @@
+{% extends "core/base.html" %}
+{% block title %}Theft Alerts &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Investigation Alerts{% endblock %}
+{% block page_subtitle %}Suspicious predictions and energy anomalies requiring manual review{% endblock %}
+
+{% block content %}
+<div class="alert alert-light border d-flex align-items-center gap-2">
+  <i class="bi bi-shield-exclamation text-warning fs-5"></i>
+  <div class="small">Alerts are indicators for investigation. An alert never automatically establishes theft or triggers a penalty.</div>
+</div>
+
+<form method="get" class="filter-bar row g-2 align-items-end">
+  <div class="col-md-2"><label class="form-label">Consumer</label>
+    <select name="consumer" class="form-select"><option value="">All</option>
+      {% for c in consumers %}<option value="{{ c.pk }}" {% if filters.consumer == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.consumer_number }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><label class="form-label">Transformer</label>
+    <select name="transformer" class="form-select"><option value="">All</option>
+      {% for t in transformers %}<option value="{{ t.pk }}" {% if filters.transformer == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.transformer_id }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><label class="form-label">Type</label>
+    <select name="type" class="form-select"><option value="">All</option>
+      {% for value, label in alert_types %}<option value="{{ value }}" {% if filters.type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-1"><label class="form-label">Severity</label>
+    <select name="severity" class="form-select"><option value="">All</option>
+      {% for value, label in severities %}<option value="{{ value }}" {% if filters.severity == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2"><label class="form-label">Status</label>
+    <select name="status" class="form-select"><option value="">All</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-1"><label class="form-label">From</label><input type="date" name="from" value="{{ filters.from }}" class="form-control"></div>
+  <div class="col-md-1"><label class="form-label">To</label><input type="date" name="to" value="{{ filters.to }}" class="form-control"></div>
+  <div class="col-md-1 d-flex gap-1"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel"></i></button><a class="btn btn-outline-secondary" href="{% url 'core:alert_list' %}"><i class="bi bi-x-lg"></i></a></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Alert</th><th>Type</th><th>Scope</th><th>Severity</th><th>ML prob.</th><th>Status</th><th>Created</th><th></th></tr></thead>
+      <tbody>
+      {% for alert in page_obj %}
+        <tr>
+          <td class="mono text-nowrap"><a href="{% url 'core:alert_detail' alert.pk %}">{{ alert.alert_number }}</a></td>
+          <td>{{ alert.get_alert_type_display }}</td>
+          <td>{% if alert.consumer %}{{ alert.consumer.name }}<div class="text-muted small mono">{{ alert.consumer.consumer_number }}</div>{% elif alert.transformer %}{{ alert.transformer.transformer_id }}{% else %}&mdash;{% endif %}</td>
+          <td><span class="badge-soft {% if alert.severity == 'critical' or alert.severity == 'high' %}red{% elif alert.severity == 'medium' %}orange{% else %}grey{% endif %}">{{ alert.get_severity_display }}</span></td>
+          <td>{% if alert.ml_probability %}{{ alert.ml_probability|floatformat:4 }}{% else %}&mdash;{% endif %}</td>
+          <td><span class="badge-soft {% if alert.status == 'new' %}blue{% elif alert.status == 'under_investigation' %}orange{% elif alert.status == 'resolved' %}green{% else %}grey{% endif %}">{{ alert.get_status_display }}</span></td>
+          <td class="text-nowrap">{{ alert.created_at|date:"d M Y H:i" }}</td>
+          <td><a class="btn btn-sm btn-outline-primary" href="{% url 'core:alert_detail' alert.pk %}">Investigate</a></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-shield-check"></i>No alerts match your filters.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

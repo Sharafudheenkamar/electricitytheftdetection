@@ -1,0 +1,37 @@
+{% extends "core/base.html" %}
+{% block title %}Payments &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Payment Records{% endblock %}
+{% block page_subtitle %}Simulated payments and outstanding balances{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>₹{{ total_paid|floatformat:2 }} received</h2><p>All payment records are simulated; no real payment gateway is used.</p></div>
+</div>
+
+<form method="get" class="filter-bar row g-2 align-items-end">
+  <div class="col-md-3"><label class="form-label">Status</label>
+    <select name="status" class="form-select"><option value="">All statuses</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button><a class="btn btn-outline-secondary" href="{% url 'core:payment_list' %}"><i class="bi bi-x-lg"></i></a></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Paid at</th><th>Bill</th><th>Consumer</th><th>Amount</th><th>Method</th><th>Status</th><th>Reference</th></tr></thead>
+      <tbody>
+      {% for payment in page_obj %}
+        <tr><td>{{ payment.paid_at|date:"d M Y H:i" }}</td><td class="mono"><a href="{% url 'core:bill_detail' payment.bill.pk %}">{{ payment.bill.bill_number }}</a></td><td>{{ payment.bill.consumer.name }}</td><td>₹{{ payment.amount|floatformat:2 }}</td><td>{{ payment.get_method_display }}</td>
+          <td><span class="badge-soft {% if payment.status == 'completed' %}green{% elif payment.status == 'failed' %}red{% else %}orange{% endif %}">{{ payment.get_status_display }}</span></td>
+          <td class="mono small">{{ payment.transaction_reference }}</td></tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-cash-coin"></i>No payments recorded yet.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

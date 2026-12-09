@@ -1,0 +1,34 @@
+{% extends "core/base.html" %}
+{% block title %}My Bills &middot; {{ app_name }}{% endblock %}
+{% block page_title %}My Electricity Bills{% endblock %}
+{% block page_subtitle %}Billing history and payment status for {{ consumer.consumer_number }}{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Bill</th><th>Billing period</th><th>Readings</th><th>Units</th><th>Total</th><th>Due date</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for bill in bills %}
+        <tr>
+          <td class="mono"><a href="{% url 'core:bill_detail' bill.pk %}">{{ bill.bill_number }}</a><div class="text-muted small">{{ bill.bill_date }}</div></td>
+          <td class="text-nowrap">{{ bill.period_start }} &rarr; {{ bill.period_end }}</td>
+          <td class="text-nowrap small">{{ bill.previous_reading }} &rarr; {{ bill.current_reading }}</td>
+          <td>{{ bill.units_consumed|floatformat:2 }}</td>
+          <td>₹{{ bill.total_amount|floatformat:2 }}</td>
+          <td>{{ bill.due_date }}</td>
+          <td><span class="badge-soft {% if bill.status == 'paid' %}green{% elif bill.status == 'overdue' %}red{% else %}orange{% endif %}">{{ bill.get_status_display }}</span></td>
+          <td class="text-end">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'core:bill_detail' bill.pk %}"><i class="bi bi-eye"></i></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:bill_pdf' bill.pk %}"><i class="bi bi-file-earmark-pdf"></i></a>
+            <a class="btn btn-sm btn-outline-secondary" href="{% url 'core:bill_print' bill.pk %}" target="_blank"><i class="bi bi-printer"></i></a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-receipt"></i>No bills have been generated for your connection yet.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "core/base.html" %}
+{% block title %}Bill {{ bill.bill_number }} &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Bill {{ bill.bill_number }}{% endblock %}
+{% block page_subtitle %}{{ bill.consumer.name }} &middot; {{ bill.period_start }} to {{ bill.period_end }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>₹{{ bill.total_amount|floatformat:2 }}</h2><p>Bill date {{ bill.bill_date }} &middot; due {{ bill.due_date }} &middot; <span class="badge-soft {% if bill.status == 'paid' %}green{% elif bill.status == 'overdue' %}red{% else %}orange{% endif %}">{{ bill.get_status_display }}</span></p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'core:bill_print' bill.pk %}" target="_blank"><i class="bi bi-printer me-1"></i>Print</a>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'core:bill_pdf' bill.pk %}"><i class="bi bi-file-earmark-pdf me-1"></i>PDF</a>
+    {% if is_admin %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'core:billing_list' %}">Billing list</a>{% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'core:my_bills' %}">My bills</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3">
+      <div class="card-header">Bill summary</div>
+      <div class="card-body">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <div class="kv"><span>Consumer</span><span>{{ bill.consumer.name }}</span></div>
+            <div class="kv"><span>Consumer number</span><span class="mono">{{ bill.consumer.consumer_number }}</span></div>
+            <div class="kv"><span>Address</span><span>{{ bill.consumer.address }}</span></div>
+            <div class="kv"><span>Tariff</span><span>{% if bill.tariff %}{{ bill.tariff.name }}{% else %}&mdash;{% endif %}</span></div>
+          </div>
+          <div class="col-md-6">
+            <div class="kv"><span>Previous reading</span><span>{{ bill.previous_reading }} kWh</span></div>
+            <div class="kv"><span>Current reading</span><span>{{ bill.current_reading }} kWh</span></div>
+            <div class="kv"><span>Units consumed</span><span>{{ bill.units_consumed|floatformat:3 }} kWh</span></div>
+            <div class="kv"><span>Billing period</span><span>{{ bill.period_start }} &rarr; {{ bill.period_end }}</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Slab-wise calculation</div>
+      <div class="table-responsive">
+        <table class="table align-middle">
+          <thead><tr><th>Description</th><th class="text-end">Units</th><th class="text-end">Rate (₹)</th><th class="text-end">Amount (₹)</th></tr></thead>
+          <tbody>
+          {% for item in items %}
+            <tr><td>{{ item.description }}</td><td class="text-end">{{ item.units }}</td><td class="text-end">{{ item.rate }}</td><td class="text-end">{{ item.amount }}</td></tr>
+          {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr><td colspan="3" class="text-end">Energy charge</td><td class="text-end">{{ bill.energy_charge|floatformat:2 }}</td></tr>
+            <tr><td colspan="3" class="text-end">Fixed charge</td><td class="text-end">{{ bill.fixed_charge|floatformat:2 }}</td></tr>
+            <tr><td colspan="3" class="text-end">Tax</td><td class="text-end">{{ bill.tax_amount|floatformat:2 }}</td></tr>
+            <tr class="fw-bold"><td colspan="3" class="text-end">Total payable</td><td class="text-end">₹{{ bill.total_amount|floatformat:2 }}</td></tr>
+          </tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    {% if is_admin %}
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-cash-coin me-2"></i>Record payment</div>
+      <div class="card-body">
+        {% if bill.balance_due > 0 %}
+          <div class="kv mb-3"><span>Outstanding balance</span><span>₹{{ bill.balance_due|floatformat:2 }}</span></div>
+          <form method="post" action="{% url 'core:bill_pay' bill.pk %}">
+            {% csrf_token %}
+            <div class="mb-3"><label class="form-label">Amount (optional)</label>{{ payment_form.amount }}<div class="form-text">Leave blank to pay the full balance.</div></div>
+            <div class="mb-3"><label class="form-label">Method</label>{{ payment_form.method }}</div>
+            <button class="btn btn-success w-100" type="submit"><i class="bi bi-check2-circle me-1"></i>Record payment</button>
+          </form>
+        {% else %}
+          <div class="empty-state py-3"><i class="bi bi-check-circle text-success"></i>This bill is fully paid.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card">
+      <div class="card-header">Payment history</div>
+      <div class="list-group list-group-flush">
+        {% for payment in payments %}
+          <div class="list-group-item">
+            <div class="d-flex justify-content-between"><strong>₹{{ payment.amount|floatformat:2 }}</strong><span class="badge-soft {% if payment.status == 'completed' %}green{% else %}orange{% endif %}">{{ payment.get_status_display }}</span></div>
+            <div class="text-muted small">{{ payment.paid_at|date:"d M Y H:i" }} &middot; {{ payment.get_method_display }}</div>
+            <div class="text-muted small mono">{{ payment.transaction_reference }}</div>
+          </div>
+        {% empty %}
+          <div class="empty-state py-3"><i class="bi bi-wallet2"></i>No payments recorded.</div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="disclaimer mt-3"><i class="bi bi-info-circle me-1"></i>Tariff rates are academic demonstration rates, not official electricity tariffs. Payments are simulated.</div>
+  </div>
+</div>
+{% endblock %}

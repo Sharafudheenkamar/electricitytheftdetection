@@ -1,0 +1,50 @@
+{% extends "core/base.html" %}
+{% block title %}Smart Meters &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Smart Meter Management{% endblock %}
+{% block page_subtitle %}Simulated smart meters assigned to consumers{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ page_obj.paginator.count }} meter{{ page_obj.paginator.count|pluralize }}</h2><p>Each consumer is linked to one simulated smart meter in this implementation.</p></div>
+  <a class="btn btn-primary btn-sm" href="{% url 'core:meter_add' %}"><i class="bi bi-plus-lg me-1"></i>Add meter</a>
+</div>
+
+<form method="get" class="filter-bar row g-2 align-items-end">
+  <div class="col-md-5"><label class="form-label">Search</label><input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Meter number or consumer name"></div>
+  <div class="col-md-3"><label class="form-label">Status</label>
+    <select name="status" class="form-select"><option value="">All statuses</option>
+      <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+      <option value="offline" {% if status == 'offline' %}selected{% endif %}>Offline</option>
+      <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+    </select>
+  </div>
+  <div class="col-md-4 d-flex gap-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button><a class="btn btn-outline-secondary" href="{% url 'core:meters' %}"><i class="bi bi-x-lg"></i></a></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Meter</th><th>Consumer</th><th>Transformer</th><th>Scenario</th><th>Last communication</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for meter in page_obj %}
+        <tr>
+          <td><a href="{% url 'core:meter_detail' meter.pk %}" class="fw-semibold text-decoration-none mono">{{ meter.meter_number }}</a></td>
+          <td>{{ meter.consumer.name }}<div class="text-muted small mono">{{ meter.consumer.consumer_number }}</div></td>
+          <td>{% if meter.transformer %}{{ meter.transformer.transformer_id }}{% else %}&mdash;{% endif %}</td>
+          <td><span class="badge-soft grey">{{ meter.get_simulation_scenario_display }}</span></td>
+          <td>{% if meter.last_communication %}{{ meter.last_communication|date:"d M Y H:i" }}{% else %}<span class="text-muted">Never</span>{% endif %}</td>
+          <td><span class="badge-soft {% if meter.status == 'active' %}green{% elif meter.status == 'offline' %}orange{% else %}grey{% endif %}">{{ meter.get_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'core:meter_detail' meter.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'core:meter_edit' meter.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-hdd-network"></i>No meters found.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

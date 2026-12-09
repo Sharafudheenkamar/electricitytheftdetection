@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block title %}Generate Bills &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Generate Electricity Bills{% endblock %}
+{% block page_subtitle %}Create monthly bills from cumulative meter readings and tariff slabs{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-xl-8">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-receipt-cutoff me-2"></i>Billing run</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="row g-3">
+            <div class="col-12"><label class="form-label">Consumer</label>{{ form.consumer }}<div class="form-text">Leave blank to bill all active consumers in one run.</div>{{ form.consumer.errors }}</div>
+            <div class="col-md-4"><label class="form-label">Period start</label>{{ form.period_start }}{{ form.period_start.errors }}</div>
+            <div class="col-md-4"><label class="form-label">Period end</label>{{ form.period_end }}{{ form.period_end.errors }}</div>
+            <div class="col-md-4"><label class="form-label">Due in (days)</label>{{ form.due_days }}{{ form.due_days.errors }}</div>
+          </div>
+          <div class="disclaimer mt-3">
+            <i class="bi bi-info-circle me-1"></i>
+            Units are calculated as <strong>current cumulative reading &minus; previous cumulative reading</strong>.
+            Bills with an existing record for the same consumer and period are skipped automatically.
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary"><i class="bi bi-play-fill me-1"></i>Generate bills</button>
+            <a class="btn btn-outline-secondary" href="{% url 'core:billing_list' %}">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

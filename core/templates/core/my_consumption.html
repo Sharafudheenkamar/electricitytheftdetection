@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}
+{% block title %}My Consumption &middot; {{ app_name }}{% endblock %}
+{% block page_title %}My Consumption History{% endblock %}
+{% block page_subtitle %}Readings recorded by your assigned smart meter{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Meter summary</div>
+      <div class="card-body">
+        {% if meter %}
+          <div class="kv"><span>Meter number</span><span class="mono">{{ meter.meter_number }}</span></div>
+          <div class="kv"><span>Status</span><span class="badge-soft {% if meter.status == 'active' %}green{% elif meter.status == 'offline' %}orange{% else %}grey{% endif %}">{{ meter.get_status_display }}</span></div>
+          <div class="kv"><span>Cumulative reading</span><span>{{ meter.current_cumulative_reading }} kWh</span></div>
+          <div class="kv"><span>Last communication</span><span>{% if meter.last_communication %}{{ meter.last_communication|date:"d M Y H:i" }}{% else %}Never{% endif %}</span></div>
+          <div class="kv"><span>Consumer</span><span>{{ consumer.name }}</span></div>
+        {% else %}
+          <div class="empty-state"><i class="bi bi-hdd-network"></i>No meter assigned.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">Daily consumption (last 14 days)</div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="dailyChart"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Monthly consumption</div>
+      <div class="card-body"><div class="chart-wrap sm"><canvas id="monthlyChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Reading history</div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Reading time</th><th>Previous</th><th>Cumulative</th><th>Consumption</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for reading in page_obj %}
+        <tr><td>{{ reading.reading_time|date:"d M Y H:i" }}</td><td>{{ reading.previous_reading }}</td><td>{{ reading.reading }}</td><td>{{ reading.consumption }}</td>
+          <td><span class="badge-soft {% if reading.status == 'valid' %}green{% elif reading.status == 'abnormal' %}orange{% elif reading.status == 'missing' %}red{% else %}grey{% endif %}">{{ reading.get_status_display }}</span></td></tr>
+      {% empty %}
+        <tr><td colspan="5"><div class="empty-state"><i class="bi bi-list-columns"></i>No readings available yet.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{{ charts|json_script:"my-charts" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const d = JSON.parse(document.getElementById('my-charts').textContent);
+  const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { font: { size: 10 } } }, y: { beginAtZero: true, grid: { color: '#eef2f8' } } } };
+  new Chart(document.getElementById('dailyChart'), { type: 'line', data: { labels: d.daily.labels, datasets: [{ data: d.daily.values, borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,0.12)', fill: true, tension: 0.35, pointRadius: 2 }] }, options: opts });
+  new Chart(document.getElementById('monthlyChart'), { type: 'bar', data: { labels: d.monthly.labels, datasets: [{ data: d.monthly.values, backgroundColor: 'rgba(6,182,212,0.7)', borderRadius: 6 }] }, options: opts });
+</script>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "core/base.html" %}
+{% block title %}{{ transformer.transformer_id }} &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Transformer {{ transformer.transformer_id }}{% endblock %}
+{% block page_subtitle %}{{ transformer.name }} &middot; {{ transformer.location }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ transformer.name }}</h2><p>Capacity {{ transformer.capacity_kva }} kVA &middot; technical loss {{ transformer.technical_loss_percent }}%</p></div>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'core:energy_analysis' %}"><i class="bi bi-bar-chart-line me-1"></i>Run analysis</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{% url 'core:transformer_edit' transformer.pk %}"><i class="bi bi-pencil me-1"></i>Edit</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header">Transformer details</div>
+      <div class="card-body">
+        <div class="kv"><span>Transformer ID</span><span class="mono">{{ transformer.transformer_id }}</span></div>
+        <div class="kv"><span>Location</span><span>{{ transformer.location }}</span></div>
+        <div class="kv"><span>Capacity</span><span>{{ transformer.capacity_kva }} kVA</span></div>
+        <div class="kv"><span>Maximum load</span><span>{{ transformer.max_load_kw }} kW</span></div>
+        <div class="kv"><span>Technical loss</span><span>{{ transformer.technical_loss_percent }}%</span></div>
+        <div class="kv"><span>Status</span><span class="badge-soft {% if transformer.status == 'active' %}green{% elif transformer.status == 'maintenance' %}orange{% else %}grey{% endif %}">{{ transformer.get_status_display }}</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card h-100">
+      <div class="card-header">Latest energy balance</div>
+      <div class="card-body">
+        {% if latest %}
+          <div class="row text-center g-3">
+            <div class="col-6 col-md-3"><div class="stat-label">Supplied</div><div class="stat-value" style="font-size:1.15rem;">{{ latest.energy_supplied|floatformat:1 }}</div><div class="stat-sub">kWh</div></div>
+            <div class="col-6 col-md-3"><div class="stat-label">Consumed</div><div class="stat-value" style="font-size:1.15rem;">{{ latest.energy_consumed|floatformat:1 }}</div><div class="stat-sub">kWh</div></div>
+            <div class="col-6 col-md-3"><div class="stat-label">Technical loss</div><div class="stat-value" style="font-size:1.15rem;">{{ latest.technical_loss|floatformat:1 }}</div><div class="stat-sub">kWh</div></div>
+            <div class="col-6 col-md-3"><div class="stat-label">Unexplained</div><div class="stat-value" style="font-size:1.15rem;">{{ latest.unexplained_energy|floatformat:1 }}</div><div class="stat-sub">{{ latest.loss_percentage }}%</div></div>
+          </div>
+          <div class="mt-3 d-flex flex-wrap gap-2 align-items-center">
+            <span class="badge-soft {% if latest.status == 'ok' %}green{% elif latest.status == 'missing_data' %}orange{% else %}red{% endif %}">Status: {{ latest.status|capfirst }}</span>
+            <span class="text-muted small">{{ latest.period_start|date:"d M Y H:i" }} &rarr; {{ latest.period_end|date:"d M Y H:i" }}</span>
+            <span class="text-muted small">{{ latest.meters_with_readings }}/{{ latest.total_meters }} meters reporting</span>
+          </div>
+          {% if latest.status == 'missing_data' %}
+            <div class="disclaimer mt-3"><i class="bi bi-exclamation-triangle me-1"></i>Some meters have no valid readings in this period. The balance is provisional and missing data is not treated as theft.</div>
+          {% endif %}
+        {% else %}
+          <div class="empty-state"><i class="bi bi-bar-chart-line"></i>No energy analysis has been run for this transformer yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Connected consumers ({{ consumers|length }})</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Consumer</th><th>Meter</th><th>Status</th><th></th></tr></thead>
+          <tbody>
+          {% for consumer in consumers %}
+            <tr><td>{{ consumer.name }}<div class="text-muted small mono">{{ consumer.consumer_number }}</div></td>
+              <td>{% if consumer.meter %}{{ consumer.meter.meter_number }}{% else %}&mdash;{% endif %}</td>
+              <td><span class="badge-soft {% if consumer.account_status == 'active' %}green{% else %}grey{% endif %}">{{ consumer.get_account_status_display }}</span></td>
+              <td><a class="btn btn-sm btn-outline-primary" href="{% url 'core:consumer_detail' consumer.pk %}">View</a></td></tr>
+          {% empty %}
+            <tr><td colspan="4"><div class="empty-state"><i class="bi bi-people"></i>No consumers assigned.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Recent analyses</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Period end</th><th>Supplied</th><th>Unexplained</th><th>Loss %</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for analysis in analyses %}
+            <tr><td>{{ analysis.period_end|date:"d M Y H:i" }}</td><td>{{ analysis.energy_supplied|floatformat:1 }}</td><td>{{ analysis.unexplained_energy|floatformat:1 }}</td><td>{{ analysis.loss_percentage }}</td>
+              <td><span class="badge-soft {% if analysis.status == 'ok' %}green{% elif analysis.status == 'missing_data' %}orange{% else %}red{% endif %}">{{ analysis.status }}</span></td></tr>
+          {% empty %}
+            <tr><td colspan="5"><div class="empty-state"><i class="bi bi-bar-chart"></i>No analyses.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header">Recent transformer readings</div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead><tr><th>Time</th><th>Energy supplied (kWh)</th><th>Status</th><th>Note</th></tr></thead>
+          <tbody>
+          {% for reading in readings %}
+            <tr><td>{{ reading.reading_time|date:"d M Y H:i" }}</td><td>{{ reading.energy_supplied }}</td><td><span class="badge-soft blue">{{ reading.get_status_display }}</span></td><td class="text-muted small">{{ reading.note }}</td></tr>
+          {% empty %}
+            <tr><td colspan="4"><div class="empty-state"><i class="bi bi-lightning"></i>No transformer readings yet. Run the simulation.</div></td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

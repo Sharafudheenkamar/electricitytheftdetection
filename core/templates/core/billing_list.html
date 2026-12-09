@@ -1,0 +1,53 @@
+{% extends "core/base.html" %}
+{% block title %}Billing &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Billing Management{% endblock %}
+{% block page_subtitle %}Automatic tariff-based bills generated from cumulative meter readings{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ page_obj.paginator.count }} bill{{ page_obj.paginator.count|pluralize }}</h2><p>Duplicate billing for the same consumer and period is prevented by a database constraint.</p></div>
+  <a class="btn btn-primary btn-sm" href="{% url 'core:generate_bills' %}"><i class="bi bi-receipt-cutoff me-1"></i>Generate bills</a>
+</div>
+
+<form method="get" class="filter-bar row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label">Consumer</label>
+    <select name="consumer" class="form-select"><option value="">All consumers</option>
+      {% for c in consumers %}<option value="{{ c.pk }}" {% if consumer_id == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.consumer_number }} - {{ c.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3"><label class="form-label">Status</label>
+    <select name="status" class="form-select"><option value="">All statuses</option>
+      {% for value, label in statuses %}<option value="{{ value }}" {% if status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-md-3 d-flex gap-2"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button><a class="btn btn-outline-secondary" href="{% url 'core:billing_list' %}"><i class="bi bi-x-lg"></i></a></div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Bill number</th><th>Consumer</th><th>Billing period</th><th>Units</th><th>Total</th><th>Due date</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for bill in page_obj %}
+        <tr>
+          <td class="mono"><a href="{% url 'core:bill_detail' bill.pk %}">{{ bill.bill_number }}</a><div class="text-muted small">{{ bill.bill_date }}</div></td>
+          <td>{{ bill.consumer.name }}<div class="text-muted small mono">{{ bill.consumer.consumer_number }}</div></td>
+          <td class="text-nowrap">{{ bill.period_start }} &rarr; {{ bill.period_end }}</td>
+          <td>{{ bill.units_consumed|floatformat:2 }}</td>
+          <td>₹{{ bill.total_amount|floatformat:2 }}</td>
+          <td>{{ bill.due_date }}</td>
+          <td><span class="badge-soft {% if bill.status == 'paid' %}green{% elif bill.status == 'overdue' %}red{% else %}orange{% endif %}">{{ bill.get_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'core:bill_detail' bill.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'core:bill_pdf' bill.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-file-earmark-pdf"></i></a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-receipt"></i>No bills yet. Generate bills for a billing period.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "core/base.html" %}
+{% block title %}Consumers &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Consumer Management{% endblock %}
+{% block page_subtitle %}Create, search and manage consumer connections{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ page_obj.paginator.count }} consumer{{ page_obj.paginator.count|pluralize }}</h2><p>Each consumer can be linked to one smart meter, tariff and transformer.</p></div>
+  <a class="btn btn-primary btn-sm" href="{% url 'core:consumer_add' %}"><i class="bi bi-plus-lg me-1"></i>Add consumer</a>
+</div>
+
+<form method="get" class="filter-bar row g-2 align-items-end">
+  <div class="col-md-4">
+    <label class="form-label">Search</label>
+    <input type="text" name="q" value="{{ search }}" class="form-control" placeholder="Name, consumer number or phone">
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Status</label>
+    <select name="status" class="form-select">
+      <option value="">All statuses</option>
+      <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+      <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Inactive</option>
+      <option value="suspended" {% if status == 'suspended' %}selected{% endif %}>Suspended</option>
+    </select>
+  </div>
+  <div class="col-md-3">
+    <label class="form-label">Transformer</label>
+    <select name="transformer" class="form-select">
+      <option value="">All transformers</option>
+      {% for t in transformers %}
+        <option value="{{ t.pk }}" {% if transformer_id == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.transformer_id }} - {{ t.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2 d-flex gap-2">
+    <button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button>
+    <a class="btn btn-outline-secondary" href="{% url 'core:consumers' %}"><i class="bi bi-x-lg"></i></a>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle">
+      <thead><tr><th>Consumer</th><th>Contact</th><th>Transformer</th><th>Tariff</th><th>Meter</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+      {% for consumer in page_obj %}
+        <tr>
+          <td><a href="{% url 'core:consumer_detail' consumer.pk %}" class="fw-semibold text-decoration-none">{{ consumer.name }}</a><div class="text-muted small mono">{{ consumer.consumer_number }}</div></td>
+          <td>{{ consumer.phone }}<div class="text-muted small">{{ consumer.get_connection_type_display }}</div></td>
+          <td>{% if consumer.transformer %}{{ consumer.transformer.transformer_id }}{% else %}<span class="text-muted">Unassigned</span>{% endif %}</td>
+          <td>{% if consumer.tariff %}{{ consumer.tariff.name }}{% else %}<span class="text-muted">None</span>{% endif %}</td>
+          <td>{% if consumer.meter %}<span class="meter-chip"><i class="bi bi-hdd-network"></i>{{ consumer.meter.meter_number }}</span>{% else %}<span class="text-muted">No meter</span>{% endif %}</td>
+          <td><span class="badge-soft {% if consumer.account_status == 'active' %}green{% elif consumer.account_status == 'suspended' %}red{% else %}grey{% endif %}">{{ consumer.get_account_status_display }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'core:consumer_detail' consumer.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'core:consumer_edit' consumer.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><i class="bi bi-people"></i>No consumers match your filters.</div></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% include "core/_pagination.html" %}
+{% endblock %}

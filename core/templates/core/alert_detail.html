@@ -1,0 +1,74 @@
+{% extends "core/base.html" %}
+{% block title %}{{ alert.alert_number }} &middot; {{ app_name }}{% endblock %}
+{% block page_title %}Alert {{ alert.alert_number }}{% endblock %}
+{% block page_subtitle %}{{ alert.get_alert_type_display }} &middot; created {{ alert.created_at|date:"d M Y H:i" }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div><h2>{{ alert.get_alert_type_display }}</h2><p>Manual investigation and resolution</p></div>
+  <a class="btn btn-outline-secondary btn-sm" href="{% url 'core:alert_list' %}"><i class="bi bi-arrow-left me-1"></i>Back to alerts</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header">Alert details</div>
+      <div class="card-body">
+        <div class="kv"><span>Alert number</span><span class="mono">{{ alert.alert_number }}</span></div>
+        <div class="kv"><span>Type</span><span>{{ alert.get_alert_type_display }}</span></div>
+        <div class="kv"><span>Severity</span><span class="badge-soft {% if alert.severity == 'critical' or alert.severity == 'high' %}red{% elif alert.severity == 'medium' %}orange{% else %}grey{% endif %}">{{ alert.get_severity_display }}</span></div>
+        <div class="kv"><span>Status</span><span class="badge-soft {% if alert.status == 'new' %}blue{% elif alert.status == 'under_investigation' %}orange{% elif alert.status == 'resolved' %}green{% else %}grey{% endif %}">{{ alert.get_status_display }}</span></div>
+        <div class="kv"><span>Consumer</span><span>{% if alert.consumer %}<a href="{% url 'core:consumer_detail' alert.consumer.pk %}">{{ alert.consumer.name }}</a>{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Meter</span><span>{% if alert.meter %}<a href="{% url 'core:meter_detail' alert.meter.pk %}">{{ alert.meter.meter_number }}</a>{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>Transformer</span><span>{% if alert.transformer %}<a href="{% url 'core:transformer_detail' alert.transformer.pk %}">{{ alert.transformer.transformer_id }}</a>{% else %}&mdash;{% endif %}</span></div>
+        <div class="kv"><span>ML probability</span><span>{% if alert.ml_probability %}{{ alert.ml_probability|floatformat:4 }}{% else %}&mdash;{% endif %}</span></div>
+        <div class="mt-3">
+          <div class="section-title">Reason</div>
+          <p class="mb-0">{{ alert.reason }}</p>
+        </div>
+      </div>
+    </div>
+
+    {% if alert.prediction %}
+    <div class="card">
+      <div class="card-header">Linked prediction feature snapshot</div>
+      <div class="card-body">
+        <div class="kv"><span>Prediction</span><span>{{ alert.prediction.prediction_label|capfirst }} ({{ alert.prediction.suspicious_probability|floatformat:4 }})</span></div>
+        <div class="kv"><span>Predicted at</span><span>{{ alert.prediction.predicted_at|date:"d M Y H:i" }}</span></div>
+        <div class="kv"><span>Model version</span><span class="mono">{{ alert.prediction.model_version }}</span></div>
+        <div class="row g-2 mt-2">
+          {% for key, value in alert.prediction.feature_snapshot.items %}
+            <div class="col-md-6"><div class="p-2 rounded" style="background:#f8fafc;"><span class="text-muted small">{{ key }}</span><div class="mono small">{{ value }}</div></div></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-search me-2"></i>Investigation</div>
+      <div class="card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger py-2 small">{{ form.non_field_errors }}</div>{% endif %}
+          <div class="mb-3"><label class="form-label">Status</label>{{ form.status }}{{ form.status.errors }}</div>
+          <div class="mb-3"><label class="form-label">Administrator remarks</label>{{ form.remarks }}<div class="form-text">Required when resolving an alert or marking it a false positive.</div>{{ form.remarks.errors }}</div>
+          <button class="btn btn-primary w-100" type="submit"><i class="bi bi-check2-circle me-1"></i>Update investigation</button>
+        </form>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">Audit timeline</div>
+      <div class="card-body">
+        <div class="kv"><span>Created</span><span>{{ alert.created_at|date:"d M Y H:i" }}</span></div>
+        <div class="kv"><span>Last updated</span><span>{{ alert.updated_at|date:"d M Y H:i" }}</span></div>
+        <div class="kv"><span>Resolved at</span><span>{% if alert.resolved_at %}{{ alert.resolved_at|date:"d M Y H:i" }}{% else %}&mdash;{% endif %}</span></div>
+        {% if alert.remarks %}<div class="mt-3"><div class="section-title">Remarks</div><p class="mb-0 small">{{ alert.remarks|linebreaksbr }}</p></div>{% endif %}
+      </div>
+    </div>
+    <div class="disclaimer mt-3"><i class="bi bi-info-circle me-1"></i>Suggested investigation: verify meter seals, inspect the service line, compare adjacent periods, and confirm whether a supply disconnection or meter fault explains the anomaly.</div>
+  </div>
+</div>
+{% endblock %}

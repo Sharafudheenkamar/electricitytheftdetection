@@ -1,0 +1,23 @@
+{% load query_params %}
+{% if page_obj.paginator.num_pages > 1 %}
+<nav class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3" aria-label="Pagination">
+  <span class="text-muted small">
+    Showing {{ page_obj.start_index }}&ndash;{{ page_obj.end_index }} of {{ page_obj.paginator.count }} records
+  </span>
+  <ul class="pagination pagination-sm mb-0">
+    <li class="page-item {% if not page_obj.has_previous %}disabled{% endif %}">
+      <a class="page-link" href="?{% if page_obj.has_previous %}{% querystring page=page_obj.previous_page_number %}{% endif %}">&laquo;</a>
+    </li>
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+      {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+        <li class="page-item"><a class="page-link" href="?{% querystring page=num %}">{{ num }}</a></li>
+      {% endif %}
+    {% endfor %}
+    <li class="page-item {% if not page_obj.has_next %}disabled{% endif %}">
+      <a class="page-link" href="?{% if page_obj.has_next %}{% querystring page=page_obj.next_page_number %}{% endif %}">&raquo;</a>
+    </li>
+  </ul>
+</nav>
+{% endif %}
